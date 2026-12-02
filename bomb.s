@@ -391,57 +391,57 @@ Disassembly of section .text:
   400f97:	call   400b00 <__stack_chk_fail@plt>
 
 0000000000400f9c <func4>:
-  400f9c:	sub    $0x8,%rsp
+  400f9c:	sub    $0x8,%rsp ; 分配 8 B 栈空间
   400fa0:	mov    %edx,%eax
-  400fa2:	sub    %esi,%eax
-  400fa4:	mov    %eax,%ecx
-  400fa6:	shr    $0x1f,%ecx
-  400fa9:	add    %eax,%ecx
-  400fab:	sar    $1,%ecx
-  400fad:	add    %esi,%ecx
+  400fa2:	sub    %esi,%eax ; eax = edx - esi
+  400fa4:	mov    %eax,%ecx ; ecx = eax = edx - esi
+  400fa6:	shr    $0x1f,%ecx ; ecx >>= 31
+  400fa9:	add    %eax,%ecx ; ecx = eax + signBitOf(edx - esi)
+  400fab:	sar    $1,%ecx ; 算术右移，即除以 2 向 0 舍入
+  400fad:	add    %esi,%ecx ; ecx += esi
   400faf:	cmp    %edi,%ecx
-  400fb1:	jg     400fc1 <func4+0x25>
-  400fb3:	mov    $0x0,%eax
+  400fb1:	jg     400fc1 <func4+0x25> ; 若 ecx > edi 就跳转
+  400fb3:	mov    $0x0,%eax ; eax = 0
   400fb8:	cmp    %edi,%ecx
-  400fba:	jl     400fcd <func4+0x31>
-  400fbc:	add    $0x8,%rsp
+  400fba:	jl     400fcd <func4+0x31> ; 若 ecx < edi 就跳转
+  400fbc:	add    $0x8,%rsp ; 释放栈空间
   400fc0:	ret
-  400fc1:	lea    -0x1(%rcx),%edx
-  400fc4:	call   400f9c <func4>
-  400fc9:	add    %eax,%eax
+  400fc1:	lea    -0x1(%rcx),%edx ; edx = ecx - 1
+  400fc4:	call   400f9c <func4> ; func4()
+  400fc9:	add    %eax,%eax ; eax *= 2
   400fcb:	jmp    400fbc <func4+0x20>
-  400fcd:	lea    0x1(%rcx),%esi
+  400fcd:	lea    0x1(%rcx),%esi ; esi = ecx + 1
   400fd0:	call   400f9c <func4>
-  400fd5:	lea    0x1(%rax,%rax,1),%eax
+  400fd5:	lea    0x1(%rax,%rax,1),%eax ; eax = 2 * eax + 1
   400fd9:	jmp    400fbc <func4+0x20>
 
 0000000000400fdb <phase_4>:
-  400fdb:	sub    $0x18,%rsp
-  400fdf:	mov    %fs:0x28,%rax
-  400fe8:	mov    %rax,0x8(%rsp)
-  400fed:	xor    %eax,%eax
+  400fdb:	sub    $0x18,%rsp ; 分配 24 B 栈空间
+  400fdf:	mov    %fs:0x28,%rax ; 依旧 canary
+  400fe8:	mov    %rax,0x8(%rsp) ; 依旧 rsp + 8
+  400fed:	xor    %eax,%eax ; rax = 0
   400fef:	lea    0x4(%rsp),%rcx
   400ff4:	mov    %rsp,%rdx
   400ff7:	mov    $0x4025cf,%esi
-  400ffc:	call   400ba0 <__isoc99_sscanf@plt>
-  401001:	cmp    $0x2,%eax
-  401004:	jne    40100c <phase_4+0x31>
+  400ffc:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d", rsp, rsp + 4)
+  401001:	cmp    $0x2,%eax ; 计算 eax - 2
+  401004:	jne    40100c <phase_4+0x31> ; 如果 eax != 2 则跳转
   401006:	cmpl   $0xe,(%rsp)
-  40100a:	jbe    401011 <phase_4+0x36>
+  40100a:	jbe    401011 <phase_4+0x36> ; 如果 *(uint32_t *)rsp <= 14 则跳转
   40100c:	call   401447 <explode_bomb>
   401011:	mov    $0xe,%edx
   401016:	mov    $0x0,%esi
   40101b:	mov    (%rsp),%edi
-  40101e:	call   400f9c <func4>
+  40101e:	call   400f9c <func4> ; func4(*rsp, 0, 14)
   401023:	cmp    $0x3,%eax
-  401026:	jne    40102f <phase_4+0x54>
+  401026:	jne    40102f <phase_4+0x54> ; 若返回值 eax != 3 就跳转
   401028:	cmpl   $0x3,0x4(%rsp)
-  40102d:	je     401034 <phase_4+0x59>
+  40102d:	je     401034 <phase_4+0x59> ; 若 *(rsp + 4) == 3 就跳转
   40102f:	call   401447 <explode_bomb>
-  401034:	mov    0x8(%rsp),%rax
+  401034:	mov    0x8(%rsp),%rax ; 读回 canary
   401039:	xor    %fs:0x28,%rax
   401042:	jne    401049 <phase_4+0x6e>
-  401044:	add    $0x18,%rsp
+  401044:	add    $0x18,%rsp ; 释放栈空间
   401048:	ret
   401049:	call   400b00 <__stack_chk_fail@plt>
 
