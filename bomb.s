@@ -342,23 +342,27 @@ Disassembly of section .text:
   400eee:	call   400b00 <__stack_chk_fail@plt>
 
 0000000000400ef3 <phase_3>:
-  400ef3:	sub    $0x18,%rsp
-  400ef7:	mov    %fs:0x28,%rax
-  400f00:	mov    %rax,0x8(%rsp)
-  400f05:	xor    %eax,%eax
-  400f07:	lea    0x4(%rsp),%rcx
-  400f0c:	mov    %rsp,%rdx
-  400f0f:	mov    $0x4025cf,%esi
-  400f14:	call   400ba0 <__isoc99_sscanf@plt>
-  400f19:	cmp    $0x1,%eax
-  400f1c:	jle    400f2e <phase_3+0x3b>
-  400f1e:	cmpl   $0x7,(%rsp)
-  400f22:	ja     400f66 <phase_3+0x73>
-  400f24:	mov    (%rsp),%eax
-  400f27:	jmp    *0x402440(,%rax,8)
+  400ef3:	sub    $0x18,%rsp ; 开辟 24 B 栈空间
+  400ef7:	mov    %fs:0x28,%rax ; 保存 canary 值到 rax
+  400f00:	mov    %rax,0x8(%rsp) ; 将 canary 值保存到 rsp + 8
+  400f05:	xor    %eax,%eax ; rax = 0
+  400f07:	lea    0x4(%rsp),%rcx ; 第四个参数 rcx = rsp + 4
+  400f0c:	mov    %rsp,%rdx ; 第三个参数 rdx = rsp
+  400f0f:	mov    $0x4025cf,%esi ; rsi = 0x4025cf ("%d %d")
+  400f14:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d", rsp, rsp + 4)
+  400f19:	cmp    $0x1,%eax ; 计算 eax - 1
+  400f1c:	jle    400f2e <phase_3+0x3b> ; 若 eax <= 1 则跳转
+  400f1e:	cmpl   $0x7,(%rsp) ; 计算 *(uint32_t *)rsp - 7
+  400f22:	ja     400f66 <phase_3+0x73> ; 若 *(uint32_t *)rsp > 7 则跳转
+  400f24:	mov    (%rsp),%eax ; eax = *rsp
+  400f27:	jmp    *0x402440(,%rax,8) ; 跳转 *(0x402440 + 8 * rax)（switch-case 跳转表）
+; 402440:	0x0000000000400f72	0x0000000000400f35
+; 402450:	0x0000000000400f3c	0x0000000000400f43
+; 402460:	0x0000000000400f4a	0x0000000000400f51
+; 402470:	0x0000000000400f58	0x0000000000400f5f
   400f2e:	call   401447 <explode_bomb>
   400f33:	jmp    400f1e <phase_3+0x2b>
-  400f35:	mov    $0x235,%eax
+  400f35:	mov    $0x235,%eax ; eax = 0x235 = 565
   400f3a:	jmp    400f77 <phase_3+0x84>
   400f3c:	mov    $0x1a7,%eax
   400f41:	jmp    400f77 <phase_3+0x84>
@@ -373,16 +377,16 @@ Disassembly of section .text:
   400f5f:	mov    $0x248,%eax
   400f64:	jmp    400f77 <phase_3+0x84>
   400f66:	call   401447 <explode_bomb>
-  400f6b:	mov    $0x0,%eax
+  400f6b:	mov    $0x0,%eax ; eax = 0
   400f70:	jmp    400f77 <phase_3+0x84>
   400f72:	mov    $0x121,%eax
-  400f77:	cmp    %eax,0x4(%rsp)
-  400f7b:	je     400f82 <phase_3+0x8f>
+  400f77:	cmp    %eax,0x4(%rsp) ; 计算 *(rsp + 4) - eax
+  400f7b:	je     400f82 <phase_3+0x8f> ; 若 *(rsp + 4) == eax 则跳转
   400f7d:	call   401447 <explode_bomb>
-  400f82:	mov    0x8(%rsp),%rax
+  400f82:	mov    0x8(%rsp),%rax ; rax = rsp + 8 读回 canary 值
   400f87:	xor    %fs:0x28,%rax
   400f90:	jne    400f97 <phase_3+0xa4>
-  400f92:	add    $0x18,%rsp
+  400f92:	add    $0x18,%rsp ; 释放栈空间
   400f96:	ret
   400f97:	call   400b00 <__stack_chk_fail@plt>
 
