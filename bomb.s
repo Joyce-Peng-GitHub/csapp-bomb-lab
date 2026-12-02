@@ -311,33 +311,33 @@ Disassembly of section .text:
   400e89:	jmp    400e7f <phase_1+0x12>
 
 0000000000400e8b <phase_2>:
-  400e8b:	push   %rbx
-  400e8c:	sub    $0x20,%rsp
-  400e90:	mov    %fs:0x28,%rax
-  400e99:	mov    %rax,0x18(%rsp)
-  400e9e:	xor    %eax,%eax
-  400ea0:	mov    %rsp,%rsi
-  400ea3:	call   401469 <read_six_numbers>
-  400ea8:	cmpl   $0x0,(%rsp)
-  400eac:	js     400eb5 <phase_2+0x2a>
-  400eae:	mov    $0x1,%ebx
+  400e8b:	push   %rbx ; 备份 rbx
+  400e8c:	sub    $0x20,%rsp ; 开辟 32 字节栈空间
+  400e90:	mov    %fs:0x28,%rax ; 读取 canary 值到 rax
+  400e99:	mov    %rax,0x18(%rsp) ; 复制 canary 值到 rsp + 24
+  400e9e:	xor    %eax,%eax ; 令 EAX = 0
+  400ea0:	mov    %rsp,%rsi ; 将栈顶指针复制到 RSI（指针传参）
+  400ea3:	call   401469 <read_six_numbers> ; 参数：rdi 是 phase_2 的参数，即用户输入；rsi 是栈顶位置。在 [rsp, rsp + 24) 读入 6 个 32 位有符号整数
+  400ea8:	cmpl   $0x0,(%rsp) ; 计算 32 位 *(int32_t *)rsp - 0
+  400eac:	js     400eb5 <phase_2+0x2a> ; 如果 *(int32_t *)rsp < 0 跳转爆炸
+  400eae:	mov    $0x1,%ebx ; rbx = 1
   400eb3:	jmp    400ec6 <phase_2+0x3b>
   400eb5:	call   401447 <explode_bomb>
   400eba:	jmp    400eae <phase_2+0x23>
-  400ebc:	add    $0x1,%rbx
-  400ec0:	cmp    $0x6,%rbx
-  400ec4:	je     400ed8 <phase_2+0x4d>
-  400ec6:	mov    %ebx,%eax
-  400ec8:	add    -0x4(%rsp,%rbx,4),%eax
-  400ecc:	cmp    %eax,(%rsp,%rbx,4)
-  400ecf:	je     400ebc <phase_2+0x31>
+  400ebc:	add    $0x1,%rbx ; ++rbx
+  400ec0:	cmp    $0x6,%rbx ; 计算 *rbx - 6
+  400ec4:	je     400ed8 <phase_2+0x4d> ; 如果 *rbx == 6 跳转
+  400ec6:	mov    %ebx,%eax ; eax = ebx
+  400ec8:	add    -0x4(%rsp,%rbx,4),%eax ; eax += *(rsp + 4 * (rbx - 1))
+  400ecc:	cmp    %eax,(%rsp,%rbx,4) ; 计算 *(rsp + 4 * rbx) - *eax
+  400ecf:	je     400ebc <phase_2+0x31> ; 如果 *(rsp + 4 * rbx) == *eax 跳转
   400ed1:	call   401447 <explode_bomb>
   400ed6:	jmp    400ebc <phase_2+0x31>
-  400ed8:	mov    0x18(%rsp),%rax
+  400ed8:	mov    0x18(%rsp),%rax ; rax = rsp + 24 读回 canary 值
   400edd:	xor    %fs:0x28,%rax
-  400ee6:	jne    400eee <phase_2+0x63>
-  400ee8:	add    $0x20,%rsp
-  400eec:	pop    %rbx
+  400ee6:	jne    400eee <phase_2+0x63> ; 检查 rax 与原始 canary 相等，不相等时跳转
+  400ee8:	add    $0x20,%rsp ; 数组出栈
+  400eec:	pop    %rbx ; 恢复 rbx
   400eed:	ret
   400eee:	call   400b00 <__stack_chk_fail@plt>
 
@@ -769,22 +769,22 @@ Disassembly of section .text:
   401464:	call   400bd0 <exit@plt>
 
 0000000000401469 <read_six_numbers>:
-  401469:	sub    $0x8,%rsp
-  40146d:	mov    %rsi,%rdx
-  401470:	lea    0x4(%rsi),%rcx
-  401474:	lea    0x14(%rsi),%rax
-  401478:	push   %rax
-  401479:	lea    0x10(%rsi),%rax
-  40147d:	push   %rax
-  40147e:	lea    0xc(%rsi),%r9
-  401482:	lea    0x8(%rsi),%r8
-  401486:	mov    $0x4025c3,%esi
-  40148b:	mov    $0x0,%eax
-  401490:	call   400ba0 <__isoc99_sscanf@plt>
-  401495:	add    $0x10,%rsp
-  401499:	cmp    $0x5,%eax
-  40149c:	jle    4014a3 <read_six_numbers+0x3a>
-  40149e:	add    $0x8,%rsp
+  401469:	sub    $0x8,%rsp ; 栈中预留 8 字节
+  40146d:	mov    %rsi,%rdx ; 复制第二个参数（指针）到 RDX
+  401470:	lea    0x4(%rsi),%rcx ; rcx = rsi + 4
+  401474:	lea    0x14(%rsi),%rax ; rax = rsi + 20
+  401478:	push   %rax ; rax = rsi + 20 入栈
+  401479:	lea    0x10(%rsi),%rax ; rax = rsi + 16
+  40147d:	push   %rax ; rax = rsi + 16 入栈
+  40147e:	lea    0xc(%rsi),%r9 ; r9 = rsi + 12
+  401482:	lea    0x8(%rsi),%r8 ; r8 = rsi + 8
+  401486:	mov    $0x4025c3,%esi ; 第二个参数 esi = 0x4025c3（"%d %d %d %d %d %d"）
+  40148b:	mov    $0x0,%eax ; eax = 0
+  401490:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d %d %d %d %d", rsi, rsi + 4, rsi + 8, rsi + 12, rsi + 16, rsi + 20)
+  401495:	add    $0x10,%rsp ; 弹出 40147d 与 401478 的两次压栈
+  401499:	cmp    $0x5,%eax ; 计算 eax - 5
+  40149c:	jle    4014a3 <read_six_numbers+0x3a> ; 如果 eax <= 5，跳转
+  40149e:	add    $0x8,%rsp ; 弹出 401469 预留的 8 字节
   4014a2:	ret
   4014a3:	call   401447 <explode_bomb>
 
