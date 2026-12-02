@@ -349,7 +349,7 @@ Disassembly of section .text:
   400f07:	lea    0x4(%rsp),%rcx ; 第四个参数 rcx = rsp + 4
   400f0c:	mov    %rsp,%rdx ; 第三个参数 rdx = rsp
   400f0f:	mov    $0x4025cf,%esi ; rsi = 0x4025cf ("%d %d")
-  400f14:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d", rsp, rsp + 4)
+  400f14:	call   400ba0 <__isoc99_sscanf@plt> ; eax = sscanf(rdi, "%d %d", rsp, rsp + 4)
   400f19:	cmp    $0x1,%eax ; 计算 eax - 1
   400f1c:	jle    400f2e <phase_3+0x3b> ; 若 eax <= 1 则跳转
   400f1e:	cmpl   $0x7,(%rsp) ; 计算 *(uint32_t *)rsp - 7
@@ -423,7 +423,7 @@ Disassembly of section .text:
   400fef:	lea    0x4(%rsp),%rcx
   400ff4:	mov    %rsp,%rdx
   400ff7:	mov    $0x4025cf,%esi
-  400ffc:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d", rsp, rsp + 4)
+  400ffc:	call   400ba0 <__isoc99_sscanf@plt> ; eax = sscanf(rdi, "%d %d", rsp, rsp + 4)
   401001:	cmp    $0x2,%eax ; 计算 eax - 2
   401004:	jne    40100c <phase_4+0x31> ; 如果 eax != 2 则跳转
   401006:	cmpl   $0xe,(%rsp)
@@ -784,7 +784,7 @@ Disassembly of section .text:
   401482:	lea    0x8(%rsi),%r8 ; r8 = rsi + 8
   401486:	mov    $0x4025c3,%esi ; 第二个参数 esi = 0x4025c3 ("%d %d %d %d %d %d")
   40148b:	mov    $0x0,%eax ; eax = 0
-  401490:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d %d %d %d %d", rsi, rsi + 4, rsi + 8, rsi + 12, rsi + 16, rsi + 20)
+  401490:	call   400ba0 <__isoc99_sscanf@plt> ; eax = sscanf(rdi, "%d %d %d %d %d %d", rsi, rsi + 4, rsi + 8, rsi + 12, rsi + 16, rsi + 20)
   401495:	add    $0x10,%rsp ; 弹出 40147d 与 401478 的两次压栈
   401499:	cmp    $0x5,%eax ; 计算 eax - 5
   40149c:	jle    4014a3 <read_six_numbers+0x3a> ; 如果 eax <= 5，跳转
