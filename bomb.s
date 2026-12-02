@@ -778,7 +778,7 @@ Disassembly of section .text:
   40147d:	push   %rax ; rax = rsi + 16 入栈
   40147e:	lea    0xc(%rsi),%r9 ; r9 = rsi + 12
   401482:	lea    0x8(%rsi),%r8 ; r8 = rsi + 8
-  401486:	mov    $0x4025c3,%esi ; 第二个参数 esi = 0x4025c3（"%d %d %d %d %d %d"）
+  401486:	mov    $0x4025c3,%esi ; 第二个参数 esi = 0x4025c3 ("%d %d %d %d %d %d")
   40148b:	mov    $0x0,%eax ; eax = 0
   401490:	call   400ba0 <__isoc99_sscanf@plt> ; sscanf(rdi, "%d %d %d %d %d %d", rsi, rsi + 4, rsi + 8, rsi + 12, rsi + 16, rsi + 20)
   401495:	add    $0x10,%rsp ; 弹出 40147d 与 401478 的两次压栈
