@@ -446,39 +446,43 @@ Disassembly of section .text:
   401049:	call   400b00 <__stack_chk_fail@plt>
 
 000000000040104e <phase_5>:
-  40104e:	sub    $0x18,%rsp
-  401052:	mov    %fs:0x28,%rax
+  40104e:	sub    $0x18,%rsp ; 开辟 24 B 栈空间
+  401052:	mov    %fs:0x28,%rax ; 依旧 canary
   40105b:	mov    %rax,0x8(%rsp)
   401060:	xor    %eax,%eax
   401062:	lea    0x4(%rsp),%rcx
   401067:	mov    %rsp,%rdx
   40106a:	mov    $0x4025cf,%esi
-  40106f:	call   400ba0 <__isoc99_sscanf@plt>
+  40106f:	call   400ba0 <__isoc99_sscanf@plt> ; eax = sscanf(rdi, "%d %d", rsp, rsp + 4)
   401074:	cmp    $0x1,%eax
-  401077:	jle    4010d0 <phase_5+0x82>
-  401079:	mov    (%rsp),%eax
-  40107c:	and    $0xf,%eax
-  40107f:	mov    %eax,(%rsp)
+  401077:	jle    4010d0 <phase_5+0x82> ; if eax <= 1
+  401079:	mov    (%rsp),%eax ; eax = *rsp
+  40107c:	and    $0xf,%eax ; eax &= 0b1111
+  40107f:	mov    %eax,(%rsp) ; *rsp &= 0b1111
   401082:	cmp    $0xf,%eax
-  401085:	je     4010b6 <phase_5+0x68>
-  401087:	mov    $0x0,%ecx
-  40108c:	mov    $0x0,%edx
-  401091:	add    $0x1,%edx
-  401094:	cltq
-  401096:	mov    0x402480(,%rax,4),%eax
-  40109d:	add    %eax,%ecx
+  401085:	je     4010b6 <phase_5+0x68> ; if eax == 0b1111
+  401087:	mov    $0x0,%ecx ; ecx = 0
+  40108c:	mov    $0x0,%edx ; edx = 0
+  401091:	add    $0x1,%edx ; ++edx
+  401094:	cltq ; Convert Long To Quadword, rax = (int64_t)eax，保留符号
+  401096:	mov    0x402480(,%rax,4),%eax ; eax = *(0x402480 + 4 * rax)
+; 402480 <array.3415>:	10	2	14	7
+; 402490 <array.3415+16>:	8	12	15	11
+; 4024a0 <array.3415+32>:	0	4	1	13
+; 4024b0 <array.3415+48>:	3	9	6	5
+  40109d:	add    %eax,%ecx ; ecx += eax
   40109f:	cmp    $0xf,%eax
-  4010a2:	jne    401091 <phase_5+0x43>
-  4010a4:	movl   $0xf,(%rsp)
+  4010a2:	jne    401091 <phase_5+0x43> ; if eax != 0b1111
+  4010a4:	movl   $0xf,(%rsp) ; *rsp = 0b1111
   4010ab:	cmp    $0x3,%edx
-  4010ae:	jne    4010b6 <phase_5+0x68>
+  4010ae:	jne    4010b6 <phase_5+0x68> ; if edx != 3
   4010b0:	cmp    %ecx,0x4(%rsp)
-  4010b4:	je     4010bb <phase_5+0x6d>
+  4010b4:	je     4010bb <phase_5+0x6d> ; if *(rsp + 4) == ecx
   4010b6:	call   401447 <explode_bomb>
-  4010bb:	mov    0x8(%rsp),%rax
+  4010bb:	mov    0x8(%rsp),%rax ; 读回 canary
   4010c0:	xor    %fs:0x28,%rax
   4010c9:	jne    4010d7 <phase_5+0x89>
-  4010cb:	add    $0x18,%rsp
+  4010cb:	add    $0x18,%rsp ; 释放栈空间
   4010cf:	ret
   4010d0:	call   401447 <explode_bomb>
   4010d5:	jmp    401079 <phase_5+0x2b>
