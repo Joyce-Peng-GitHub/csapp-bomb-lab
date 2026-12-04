@@ -493,95 +493,140 @@ Disassembly of section .text:
   4010de:	push   %r13
   4010e0:	push   %r12
   4010e2:	push   %rbp
-  4010e3:	push   %rbx
-  4010e4:	sub    $0x60,%rsp
-  4010e8:	mov    %fs:0x28,%rax
-  4010f1:	mov    %rax,0x58(%rsp)
+  4010e3:	push   %rbx ; 备份这一堆
+  4010e4:	sub    $0x60,%rsp ; 申请 96 B
+  4010e8:	mov    %fs:0x28,%rax ; 依旧 canary
+  4010f1:	mov    %rax,0x58(%rsp) ; 这次保存在 rsp + 88
   4010f6:	xor    %eax,%eax
-  4010f8:	mov    %rsp,%rsi
-  4010fb:	call   401469 <read_six_numbers>
-  401100:	mov    %rsp,%r12
-  401103:	mov    %rsp,%r13
-  401106:	mov    $0x0,%r14d
+
+  4010f8:	mov    %rsp,%rsi ; 第二个参数 rsi = rsp
+  4010fb:	call   401469 <read_six_numbers> ; sscanf(rdi, "%d %d %d %d %d %d", rsp, rsp + 4, ..., rsp + 20)
+
+  401100:	mov    %rsp,%r12 ; r12 = rsp
+  401103:	mov    %rsp,%r13 ; r13 = rsp
+  401106:	mov    $0x0,%r14d ; r14 = 0
   40110c:	jmp    401133 <phase_6+0x57>
-  40110e:	call   401447 <explode_bomb>
-  401113:	jmp    401142 <phase_6+0x66>
-  401115:	add    $0x1,%ebx
-  401118:	cmp    $0x5,%ebx
-  40111b:	jg     40112f <phase_6+0x53>
-  40111d:	movslq %ebx,%rax
-  401120:	mov    (%rsp,%rax,4),%eax
-  401123:	cmp    %eax,0x0(%rbp)
-  401126:	jne    401115 <phase_6+0x39>
-  401128:	call   401447 <explode_bomb>
-  40112d:	jmp    401115 <phase_6+0x39>
-  40112f:	add    $0x4,%r13
-  401133:	mov    %r13,%rbp
-  401136:	mov    0x0(%r13),%eax
-  40113a:	sub    $0x1,%eax
+  ; ---->>
+
+  ; 检查数组是 [6] 的排列
+	40110e:	call   401447 <explode_bomb>
+	401113:	jmp    401142 <phase_6+0x66>
+	; ---->>
+
+		401115:	add    $0x1,%ebx ; ++ebx
+		401118:	cmp    $0x5,%ebx
+		40111b:	jg     40112f <phase_6+0x53> ; if (int32_t)ebx > 5
+		; ---->>
+		40111d:	movslq %ebx,%rax ; int64_t rax = (int32_t)ebx
+		401120:	mov    (%rsp,%rax,4),%eax ; rax = ((uint32_t *)rsp)[(int64_t)(int32_t)ebx]
+		401123:	cmp    %eax,0x0(%rbp)
+		401126:	jne    401115 <phase_6+0x39> ; if *(uint32_t *)rbp != eax
+		; ---->>
+	401128:	call   401447 <explode_bomb>
+	40112d:	jmp    401115 <phase_6+0x39>
+  	; ---->>
+  40112f:	add    $0x4,%r13 ; r13 += 4
+  ; <<----
+  401133:	mov    %r13,%rbp ; rbp = r13
+  401136:	mov    0x0(%r13),%eax ; eax = *r13
+  40113a:	sub    $0x1,%eax ; eax = *r13 - 1
   40113d:	cmp    $0x5,%eax
-  401140:	ja     40110e <phase_6+0x32>
-  401142:	add    $0x1,%r14d
+  401140:	ja     40110e <phase_6+0x32> ; if (uint32_t)eax > 5
+  ; ---->>
+  401142:	add    $0x1,%r14d ; ++r14d
   401146:	cmp    $0x6,%r14d
-  40114a:	je     401151 <phase_6+0x75>
-  40114c:	mov    %r14d,%ebx
+  40114a:	je     401151 <phase_6+0x75> ; if r14d == 6
+  ; ---->>
+  40114c:	mov    %r14d,%ebx ; ebx = r14d
   40114f:	jmp    40111d <phase_6+0x41>
-  401151:	lea    0x18(%r12),%rcx
-  401156:	mov    $0x7,%edx
-  40115b:	mov    %edx,%eax
-  40115d:	sub    (%r12),%eax
-  401161:	mov    %eax,(%r12)
-  401165:	add    $0x4,%r12
+
+  ; 将每个 rsp[i] 改为 7 - rsp[i]
+  ; ---->>
+  401151:	lea    0x18(%r12),%rcx ; rcx = r12 + 24 = rsp + 24
+  401156:	mov    $0x7,%edx ; edx = 7
+  ; <<----
+  40115b:	mov    %edx,%eax ; eax = 7
+  40115d:	sub    (%r12),%eax ; eax = 7 - *r12
+  401161:	mov    %eax,(%r12) ; *r12 = 7 - *r12
+  401165:	add    $0x4,%r12 ; r12 += 4
   401169:	cmp    %r12,%rcx
-  40116c:	jne    40115b <phase_6+0x7f>
-  40116e:	mov    $0x0,%esi
+  40116c:	jne    40115b <phase_6+0x7f> ; if rcx != r12
+  ; ---->>
+
+  ; i 遍历 [0, 6)，在 (rsp + 24 + 8 * (i + 1)) 放置第 rsp[i] 个节点的 nxt 指针
+  40116e:	mov    $0x0,%esi ; rsi = 0
   401173:	jmp    40118f <phase_6+0xb3>
-  401175:	mov    0x8(%rdx),%rdx
-  401179:	add    $0x1,%eax
+  ; ---->>
+  ; <<----
+  401175:	mov    0x8(%rdx),%rdx ; rdx = rdx->nxt 链表下一个元素
+  401179:	add    $0x1,%eax ; ++eax
   40117c:	cmp    %ecx,%eax
-  40117e:	jne    401175 <phase_6+0x99>
-  401180:	mov    %rdx,0x20(%rsp,%rsi,8)
-  401185:	add    $0x1,%rsi
+  40117e:	jne    401175 <phase_6+0x99> ; while ecx = rsp[rsi] != eax
+  ; ---->>
+  401180:	mov    %rdx,0x20(%rsp,%rsi,8) ; *(rsp + 24 + 8 * rsi + 8) = rdx
+  401185:	add    $0x1,%rsi ; ++rsi
   401189:	cmp    $0x6,%rsi
-  40118d:	je     4011a3 <phase_6+0xc7>
-  40118f:	mov    (%rsp,%rsi,4),%ecx
-  401192:	mov    $0x1,%eax
-  401197:	mov    $0x6032d0,%edx
+  40118d:	je     4011a3 <phase_6+0xc7> ; if rsi == 6
+  ; ---->>
+  ; <<----
+  40118f:	mov    (%rsp,%rsi,4),%ecx ; ecx = rsp[rsi]
+  401192:	mov    $0x1,%eax ; eax = 1
+  401197:	mov    $0x6032d0,%edx ; rdx = 0x6032d0
+; 这怎么还带标签？
+; 6032d0 <node1>:	0x000000010000027a	0x00000000006032e0
+; 6032e0 <node2>:	0x0000000200000353	0x00000000006032f0
+; 6032f0 <node3>:	0x0000000300000399	0x0000000000603300
+; 603300 <node4>:	0x0000000400000136	0x0000000000603310
+; 603310 <node5>:	0x0000000500000249	0x0000000000603320
+; 603320 <node6>:	0x000000060000008a	0x0000000000000000
+; 603330 <bomb_id>:	0x00000000000007e6	0x0000000000000000
+; 603340 <host_table>:	0x0000000000402628	0x0000000000402642
   40119c:	cmp    $0x1,%ecx
-  40119f:	jg     401175 <phase_6+0x99>
+  40119f:	jg     401175 <phase_6+0x99> ; if ecx = rsp[rsi] > 1
   4011a1:	jmp    401180 <phase_6+0xa4>
-  4011a3:	mov    0x20(%rsp),%rbx
-  4011a8:	mov    0x28(%rsp),%rax
-  4011ad:	mov    %rax,0x8(%rbx)
-  4011b1:	mov    0x30(%rsp),%rdx
-  4011b6:	mov    %rdx,0x8(%rax)
-  4011ba:	mov    0x38(%rsp),%rax
-  4011bf:	mov    %rax,0x8(%rdx)
-  4011c3:	mov    0x40(%rsp),%rdx
-  4011c8:	mov    %rdx,0x8(%rax)
-  4011cc:	mov    0x48(%rsp),%rax
-  4011d1:	mov    %rax,0x8(%rdx)
-  4011d5:	movq   $0x0,0x8(%rax)
-  4011dd:	mov    $0x5,%ebp
+  ; ---->>
+
+  ; <<----
+  4011a3:	mov    0x20(%rsp),%rbx ; rbx = *(rsp + 24 + 8 * 1)
+  4011a8:	mov    0x28(%rsp),%rax ; rax = *(rsp + 24 + 8 * 2)
+  4011ad:	mov    %rax,0x8(%rbx) ; node[a[0]].nxt = rax = &node[a[1]]
+  4011b1:	mov    0x30(%rsp),%rdx ; rdx = *(rsp + 24 + 8 * 3)
+  4011b6:	mov    %rdx,0x8(%rax) ;  node[a[1]].nxt = rdx = &node[a[2]]
+  4011ba:	mov    0x38(%rsp),%rax ; rax = *(rsp + 24 + 8 * 4)
+  4011bf:	mov    %rax,0x8(%rdx) ; node[a[2]].nxt = rax = &node[a[3]]
+  4011c3:	mov    0x40(%rsp),%rdx ; rdx = *(rsp + 24 + 8 * 5)
+  4011c8:	mov    %rdx,0x8(%rax) ; node[a[3]].nxt = rdx = &node[a[4]]
+  4011cc:	mov    0x48(%rsp),%rax ; rax = *(rsp + 24 + 8 * 6)
+  4011d1:	mov    %rax,0x8(%rdx) ; node[a[4]].nxt = &node[a[5]]
+  4011d5:	movq   $0x0,0x8(%rax) ; node[a[5]].nxt = NULL
+
+  4011dd:	mov    $0x5,%ebp ; ebp = 5
   4011e2:	jmp    4011ed <phase_6+0x111>
-  4011e4:	mov    0x8(%rbx),%rbx
-  4011e8:	sub    $0x1,%ebp
-  4011eb:	je     4011fe <phase_6+0x122>
-  4011ed:	mov    0x8(%rbx),%rax
-  4011f1:	mov    (%rax),%eax
+  ; ---->>
+  4011e4:	mov    0x8(%rbx),%rbx ; rbx = rbx->nxt
+  4011e8:	sub    $0x1,%ebp ; --ebp
+  4011eb:	je     4011fe <phase_6+0x122> ; if ebp == 1
+  ; ---->>
+  4011ed:	mov    0x8(%rbx),%rax ; rax = rbx->nxt
+  4011f1:	mov    (%rax),%eax ; eax = rax->val
   4011f3:	cmp    %eax,(%rbx)
-  4011f5:	jge    4011e4 <phase_6+0x108>
+  4011f5:	jge    4011e4 <phase_6+0x108> ; if rbx->val >= eax
+  ; ---->>
+
+  ; <<----
   4011f7:	call   401447 <explode_bomb>
   4011fc:	jmp    4011e4 <phase_6+0x108>
-  4011fe:	mov    0x58(%rsp),%rax
+  ; ---->>
+
+  4011fe:	mov    0x58(%rsp),%rax ; canary
   401203:	xor    %fs:0x28,%rax
   40120c:	jne    40121b <phase_6+0x13f>
-  40120e:	add    $0x60,%rsp
+  40120e:	add    $0x60,%rsp ; 释放栈空间
   401212:	pop    %rbx
   401213:	pop    %rbp
   401214:	pop    %r12
   401216:	pop    %r13
-  401218:	pop    %r14
+  401218:	pop    %r14 ; 恢复这一堆寄存器
   40121a:	ret
   40121b:	call   400b00 <__stack_chk_fail@plt>
 
