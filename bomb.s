@@ -632,46 +632,78 @@ Disassembly of section .text:
 
 0000000000401220 <fun7>:
   401220:	test   %rdi,%rdi
-  401223:	je     401259 <fun7+0x39>
-  401225:	sub    $0x8,%rsp
-  401229:	mov    (%rdi),%edx
+  401223:	je     401259 <fun7+0x39> ; if rdi == NULL
+  401225:	sub    $0x8,%rsp ; 申请 8 B 栈空间
+  401229:	mov    (%rdi),%edx ; edx = *(uint32_t *)rdi
   40122b:	cmp    %esi,%edx
-  40122d:	jg     40123d <fun7+0x1d>
-  40122f:	mov    $0x0,%eax
+  40122d:	jg     40123d <fun7+0x1d> ; if edx > esi
+  40122f:	mov    $0x0,%eax ; eax = 0
   401234:	cmp    %esi,%edx
-  401236:	jne    40124a <fun7+0x2a>
+  401236:	jne    40124a <fun7+0x2a> ; if edx != esi（既不大于又不等于，那就是小于）
   401238:	add    $0x8,%rsp
   40123c:	ret
-  40123d:	mov    0x8(%rdi),%rdi
+  40123d:	mov    0x8(%rdi),%rdi ; rdi = rdi + 8
   401241:	call   401220 <fun7>
-  401246:	add    %eax,%eax
+  401246:	add    %eax,%eax ; eax *= 2
   401248:	jmp    401238 <fun7+0x18>
-  40124a:	mov    0x10(%rdi),%rdi
+  40124a:	mov    0x10(%rdi),%rdi ; rdi = rdi + 16
   40124e:	call   401220 <fun7>
-  401253:	lea    0x1(%rax,%rax,1),%eax
+  401253:	lea    0x1(%rax,%rax,1),%eax ; eax = 2 * rax + 1
   401257:	jmp    401238 <fun7+0x18>
-  401259:	mov    $0xffffffff,%eax
+  401259:	mov    $0xffffffff,%eax ; return 0xffffffff
   40125e:	ret
 
 000000000040125f <secret_phase>:
-  40125f:	push   %rbx
-  401260:	call   4014a8 <read_line>
-  401265:	mov    $0xa,%edx
-  40126a:	mov    $0x0,%esi
-  40126f:	mov    %rax,%rdi
-  401272:	call   400b80 <strtol@plt>
-  401277:	mov    %rax,%rbx
-  40127a:	lea    -0x1(%rax),%eax
+  40125f:	push   %rbx ; 备份 rbx
+  401260:	call   4014a8 <read_line> ; 读取一行，返回地址
+  401265:	mov    $0xa,%edx ; rdx = 10
+  40126a:	mov    $0x0,%esi ; rsi = 0
+  40126f:	mov    %rax,%rdi ; rdi = rax
+  ; long strtol(const char *restrict nptr, char **_Nullable restrict endptr, int base)
+  401272:	call   400b80 <strtol@plt> ; strtol(rdi, NULL, 10)
+  401277:	mov    %rax,%rbx ; rbx = rax
+  40127a:	lea    -0x1(%rax),%eax ; rax = (uint32_t)rax - 1
   40127d:	cmp    $0x3e8,%eax
-  401282:	ja     4012ab <secret_phase+0x4c>
-  401284:	mov    %ebx,%esi
-  401286:	mov    $0x6030f0,%edi
-  40128b:	call   401220 <fun7>
+  401282:	ja     4012ab <secret_phase+0x4c> ; if (uint32_t)eax > 1000
+  401284:	mov    %ebx,%esi ; esi = ebx
+  401286:	mov    $0x6030f0,%edi ; edi = 0x6030f0
+  ; 二叉搜索树！
+; 6030f0 <n1>:	36	0x603110
+; 603100 <n1+16>:	0x603130	0
+; 603110 <n21>:	8	0x603190
+; 603120 <n21+16>:	0x603150	0
+; 603130 <n22>:	50	0x603170
+; 603140 <n22+16>:	0x6031b0	0
+; 603150 <n32>:	22	0x603270
+; 603160 <n32+16>:	0x603230	0
+; 603170 <n33>:	45	0x6031d0
+; 603180 <n33+16>:	0x603290	0
+; 603190 <n31>:	6	0x6031f0
+; 6031a0 <n31+16>:	0x603250	0
+; 6031b0 <n34>:	107	0x603210
+; 6031c0 <n34+16>:	0x6032b0	0
+; 6031d0 <n45>:	40	0
+; 6031e0 <n45+16>:	0	0
+; 6031f0 <n41>:	1	0
+; 603200 <n41+16>:	0	0
+; 603210 <n47>:	99	0
+; 603220 <n47+16>:	0	0
+; 603230 <n44>:	35	0
+; 603240 <n44+16>:	0	0
+; 603250 <n42>:	7	0
+; 603260 <n42+16>:	0	0
+; 603270 <n43>:	20	0
+; 603280 <n43+16>:	0	0
+; 603290 <n46>:	47	0
+; 6032a0 <n46+16>:	0	0
+; 6032b0 <n48>:	1001	0
+; 6032c0 <n48+16>:	0	0
+  40128b:	call   401220 <fun7> ; fun7(0x6030f0, ebx)
   401290:	cmp    $0x4,%eax
-  401293:	je     40129a <secret_phase+0x3b>
+  401293:	je     40129a <secret_phase+0x3b> ; if eax == 4
   401295:	call   401447 <explode_bomb>
-  40129a:	mov    $0x402408,%edi
-  40129f:	call   400ae0 <puts@plt>
+  40129a:	mov    $0x402408,%edi ; edi = 0x402408
+  40129f:	call   400ae0 <puts@plt> ; puts(0x402408)
   4012a4:	call   4015d6 <phase_defused>
   4012a9:	pop    %rbx
   4012aa:	ret
@@ -908,38 +940,41 @@ Disassembly of section .text:
   4015d1:	call   401447 <explode_bomb>
 
 00000000004015d6 <phase_defused>:
-  4015d6:	sub    $0x78,%rsp
+  4015d6:	sub    $0x78,%rsp ; 开 120 B 栈空间
+
+  ; canary
   4015da:	mov    %fs:0x28,%rax
   4015e3:	mov    %rax,0x68(%rsp)
   4015e8:	xor    %eax,%eax
+
   4015ea:	cmpl   $0x6,0x20217b(%rip)        # 60376c <num_input_strings>
-  4015f1:	je     401608 <phase_defused+0x32>
+  4015f1:	je     401608 <phase_defused+0x32> ; if num_input_strings == 6
   4015f3:	mov    0x68(%rsp),%rax
   4015f8:	xor    %fs:0x28,%rax
   401601:	jne    40166a <phase_defused+0x94>
   401603:	add    $0x78,%rsp
   401607:	ret
-  401608:	lea    0x10(%rsp),%r8
-  40160d:	lea    0xc(%rsp),%rcx
-  401612:	lea    0x8(%rsp),%rdx
-  401617:	mov    $0x402619,%esi
-  40161c:	mov    $0x603870,%edi
-  401621:	call   400ba0 <__isoc99_sscanf@plt>
+  401608:	lea    0x10(%rsp),%r8 ; r8 = rsp + 16
+  40160d:	lea    0xc(%rsp),%rcx ; rcx = rsp + 12
+  401612:	lea    0x8(%rsp),%rdx ; rdx = rsp + 8
+  401617:	mov    $0x402619,%esi ; esi = 0x402619 ("%d %d %s")
+  40161c:	mov    $0x603870,%edi ; edi = 0x603870（应该是一个全局缓冲区）
+  401621:	call   400ba0 <__isoc99_sscanf@plt> ; eax = sscanf(0x603870, "%d %d %s", rsp + 8, rsp + 12, rsp + 16)
   401626:	cmp    $0x3,%eax
-  401629:	je     401637 <phase_defused+0x61>
+  401629:	je     401637 <phase_defused+0x61> ; if eax == 3
   40162b:	mov    $0x402558,%edi
-  401630:	call   400ae0 <puts@plt>
+  401630:	call   400ae0 <puts@plt> ; puts("Congratulations! You've defused the bomb!")
   401635:	jmp    4015f3 <phase_defused+0x1d>
-  401637:	mov    $0x402622,%esi
-  40163c:	lea    0x10(%rsp),%rdi
-  401641:	call   40134a <strings_not_equal>
+  401637:	mov    $0x402622,%esi ; esi = 0x402622 ("urxvt")
+  40163c:	lea    0x10(%rsp),%rdi ; rdi = rsp + 16 读入的字符串
+  401641:	call   40134a <strings_not_equal> ; eax = strings_not_equal(esi, rsp + 16)
   401646:	test   %eax,%eax
-  401648:	jne    40162b <phase_defused+0x55>
+  401648:	jne    40162b <phase_defused+0x55> ; if eax != 0
   40164a:	mov    $0x4024f8,%edi
-  40164f:	call   400ae0 <puts@plt>
+  40164f:	call   400ae0 <puts@plt> ; puts("Curses, you've found the secret phase!")
   401654:	mov    $0x402520,%edi
-  401659:	call   400ae0 <puts@plt>
-  40165e:	mov    $0x0,%eax
+  401659:	call   400ae0 <puts@plt> ; puts("But finding it and solving it are quite different...")
+  40165e:	mov    $0x0,%eax ; eax = 0
   401663:	call   40125f <secret_phase>
   401668:	jmp    40162b <phase_defused+0x55>
   40166a:	call   400b00 <__stack_chk_fail@plt>
